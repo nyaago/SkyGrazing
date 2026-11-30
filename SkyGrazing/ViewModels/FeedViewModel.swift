@@ -14,6 +14,7 @@ where Request.Response == BskyFeedPage {
     
     var isLoading = false
     var feedPosts: [BskyFeedViewPost] = []
+    var deletionFailed = false
     private var cursor: String?
     private var hasMore = true
     private var pollingTask: Task<Void, Never>?
@@ -102,6 +103,7 @@ where Request.Response == BskyFeedPage {
             self.feedPosts.removeAll { $0.post.cid == post.cid }
         } catch {
             print("delete post error: \(error)")
+            self.deletionFailed = true
         }
     }
 

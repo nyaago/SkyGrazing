@@ -13,6 +13,8 @@ protocol FeedViewModelProtocol: Observable, AnyObject {
     var handle: String? { get }
     var isLoading: Bool { get }
     var feedPosts: [BskyFeedViewPost] { get }
+    /// 投稿削除に失敗したときに true になる。アラート表示用。
+    var deletionFailed: Bool { get set }
     func onAppear(service: BskyService)
     func onDisappear()
     func loadMore(service: BskyService)

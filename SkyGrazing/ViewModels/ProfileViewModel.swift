@@ -13,6 +13,7 @@ class ProfileViewModel: FeedViewModelProtocol {
     var isLoading = false
     var isLoadingProfile = false
     var feedPosts: [BskyFeedViewPost] = []
+    var deletionFailed = false
     var profile: BskyProfile?
 
     private var cursor: String?
@@ -106,6 +107,7 @@ class ProfileViewModel: FeedViewModelProtocol {
             self.feedPosts.removeAll { $0.post.cid == post.cid }
         } catch {
             print("delete post error: \(error)")
+            self.deletionFailed = true
         }
     }
 

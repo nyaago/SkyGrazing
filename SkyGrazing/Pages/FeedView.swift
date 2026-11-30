@@ -32,6 +32,9 @@ struct FeedView<ViewModel: FeedViewModelProtocol>: View {
             })
             .onAppear { viewModel.onAppear(service: service) }
             .onDisappear { viewModel.onDisappear() }
+            .alert("Deletion failed.", isPresented: $viewModel.deletionFailed) {
+                Button("OK", role: .cancel) { }
+            }
         }
     }
 
