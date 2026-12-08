@@ -13,6 +13,7 @@ class ProfileViewModel: FeedViewModelProtocol {
     var isLoading = false
     var isLoadingProfile = false
     var feedPosts: [BskyFeedViewPost] = []
+    var deletionFailed = false
     var profile: BskyProfile?
 
     private var cursor: String?
@@ -93,6 +94,20 @@ class ProfileViewModel: FeedViewModelProtocol {
             if !newPosts.isEmpty {
                 self.feedPosts.insert(contentsOf: newPosts, at: 0)
             }
+        }
+    }
+
+    /// 投稿を削除する。成功したら feedPosts から取り除く。
+    @MainActor
+    func deletePost(_ post: BskyPostView, service: BskyService) async {
+        guard let rkey = post.rkey else { return }
+        let request = BskyDeleteRecordRequest(repo: post.author.did, rkey: rkey)
+        do {
+            _ = try await service.post(request)
+            self.feedPosts.removeAll { $0.post.cid == post.cid }
+        } catch {
+            print("delete post error: \(error)")
+            self.deletionFailed = true
         }
     }
 
