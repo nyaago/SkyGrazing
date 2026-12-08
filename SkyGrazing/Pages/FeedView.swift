@@ -11,6 +11,11 @@ struct FeedView<ViewModel: FeedViewModelProtocol>: View {
     @Environment(BskyService.self) private var service
     @State private var viewModel: ViewModel
     @State private var isComposePresented = false
+    /// トップのオーバースクロールで reload を一度だけ呼ぶためのフラグ。
+    @State private var didTriggerReload = false
+
+    /// トップで上方にオーバースクロールしたときに reload を発火させる、画面高さに対する割合のしきい値。
+    private let overscrollReloadThreshold: CGFloat = 0.1
     
     init(viewModel: ViewModel) {
         _viewModel = State(initialValue: viewModel)
@@ -50,9 +55,33 @@ struct FeedView<ViewModel: FeedViewModelProtocol>: View {
             }
             .listRowSeparator(.visible, edges: .bottom)
             .listRowSeparator(.hidden, edges: .top)
-            
+
         }
         .listStyle(.plain)
+        .onScrollGeometryChange(for: CGFloat.self) { geometry in
+            // トップからのオーバースクロール量を画面高さに対する割合で返す。
+            // 上方にオーバースクロールすると負の値になる。
+            let top = geometry.contentOffset.y + geometry.contentInsets.top
+            let height = geometry.containerSize.height
+            guard height > 0 else { return 0 }
+            return top / height
+        } action: { _, ratio in
+            if ratio < -overscrollReloadThreshold {
+                triggerReloadByOverscroll()
+            } else if ratio >= 0 {
+                // 通常位置に戻ったら次のオーバースクロールに備えてリセットする。
+                didTriggerReload = false
+            }
+        }
+    }
+
+    /// トップで画面の 1/10 を超えて上方にスワイプしたときに、最新の投稿を読み込む。
+    private func triggerReloadByOverscroll() {
+        guard !didTriggerReload, !viewModel.isLoading else { return }
+        didTriggerReload = true
+        Task {
+            await viewModel.reload(service: service)
+        }
     }
     
     private var postButton: some View {
