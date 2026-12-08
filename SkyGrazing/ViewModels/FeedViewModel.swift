@@ -24,7 +24,7 @@ where Request.Response == BskyFeedPage {
     private var secondToPolling: Int = 120
     private var limit: Int = 50
     private var moreLimit: Int = 30
-    private var autoPolling: Bool = true
+    private var autoPolling: Bool = false
     
     private let makeRequest: (_ limit: Int?, _ cursor: String?) -> Request
     
