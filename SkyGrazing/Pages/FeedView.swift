@@ -13,6 +13,8 @@ struct FeedView<ViewModel: FeedViewModelProtocol>: View {
     @State private var isComposePresented = false
     /// トップのオーバースクロールで reload を一度だけ呼ぶためのフラグ。
     @State private var didTriggerReload = false
+    /// オーバースクロールによる reload 実行中かどうか。上部の ProgressView 表示に使う。
+    @State private var isReloadingByOverscroll = false
 
     /// トップで上方にオーバースクロールしたときに reload を発火させる、画面高さに対する割合のしきい値。
     private let overscrollReloadThreshold: CGFloat = 0.1
@@ -27,6 +29,12 @@ struct FeedView<ViewModel: FeedViewModelProtocol>: View {
             .overlay {
                 if viewModel.isLoading && viewModel.feedPosts.isEmpty {
                     ProgressView()
+                }
+            }
+            .overlay(alignment: .top) {
+                if isReloadingByOverscroll {
+                    ProgressView()
+                        .padding(.top, 8)
                 }
             }
             .overlay(alignment: .bottomTrailing) {
@@ -79,8 +87,10 @@ struct FeedView<ViewModel: FeedViewModelProtocol>: View {
     private func triggerReloadByOverscroll() {
         guard !didTriggerReload, !viewModel.isLoading else { return }
         didTriggerReload = true
+        isReloadingByOverscroll = true
         Task {
             await viewModel.reload(service: service)
+            isReloadingByOverscroll = false
         }
     }
     
